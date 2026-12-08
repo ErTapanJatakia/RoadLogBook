@@ -98,4 +98,18 @@
     <string name="notification_due">Due soon: %1$s</string>
     <string name="notification_body">Review your vehicle maintenance schedule.</string>
     <string name="remaining_label">Remaining: %1$s</string>
+    <string name="add_expense">Add expense</string>
+    <string name="record_trip_heading">Record trip</string>
+    <string name="log_fuel_heading">Log fuel</string>
+    <string name="add_service_heading">Add service</string>
+    <string name="trip_heading">Trip &amp; mileage log</string>
+    <string name="fuel_heading">Fuel fill-ups</string>
+    <string name="service_heading">Service history</string>
+    <string name="expenses_heading">Vehicle expenses</string>
+    <string name="entry_date_odo">%1$s • %2$d km</string>
+    <string name="backup_export_error">Backup export failed: %1$s</string>
+    <string name="backup_read_error">Backup could not be read: %1$s</string>
+    <string name="backup_restore_error">Restore was not applied: %1$s</string>
+    <string name="write_file_error">Unable to write file.</string>
+    <string name="invalid_backup">The backup is invalid.</string>
 </resources>

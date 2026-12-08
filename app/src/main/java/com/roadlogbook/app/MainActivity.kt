@@ -165,14 +165,14 @@ private fun RoadLogbookApp() {
         if (uri != null) runCatching {
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(RoadBackup.export(db)) }
                 ?: error("Unable to open the selected backup destination.")
-        }.onFailure { error = "Backup export failed: ${it.message ?: "Unable to write file."}" }
+        }.onFailure { error = context.getString(R.string.backup_export_error, it.message ?: context.getString(R.string.write_file_error)) }
     }
     val backupImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: error("Unable to read the selected backup file.")
         }.onSuccess { pendingRestore = it }
-            .onFailure { error = "Backup could not be read: ${it.message ?: "Invalid file."}" }
+            .onFailure { error = context.getString(R.string.backup_read_error, it.message ?: context.getString(R.string.invalid_file)) }
     }
     fun refresh() { vehicle = db.vehicle(); records = db.records(); maintenance = db.maintenanceEntries() }
     val currency = remember { java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()) }
@@ -252,7 +252,7 @@ private fun RoadLogbookApp() {
                 }
                 else -> {
                     val subset = records.filter { it.kind == tab }
-                    Text(when(tab) { "trips" -> "Trip & mileage log"; "fuel" -> "Fuel fill-ups"; "service" -> "Service history"; else -> "Vehicle expenses" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(when(tab) { "trips" -> R.string.trip_heading; "fuel" -> R.string.fuel_heading; "service" -> R.string.service_heading; else -> R.string.expenses_heading }), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     if (tab == "fuel") {
                         val fuel = subset.map { FuelReading(it.odometer, it.amount) }
                         val economy = FuelEconomy.litresPer100Km(fuel)
@@ -293,11 +293,11 @@ private fun RoadLogbookApp() {
             )
         }
         else if (dialog == "vehicle") VehicleDialog(vehicle, onDismiss = { dialog = null }, onSave = { name, reg, odo ->
-            if (name.isBlank() || odo < 0) error = "Enter a vehicle name and a valid odometer value."
+            if (name.isBlank() || odo < 0) error = context.getString(R.string.valid_vehicle)
             else { db.saveVehicle(name.trim(), reg.trim(), odo); dialog = null; error = null; refresh() }
         })
         else RecordDialog(dialog!!, onDismiss = { dialog = null }, onSave = { title, detail, amount, odo ->
-            if (title.isBlank() || amount < 0 || odo < 0) error = "Enter a title and non-negative amount and odometer."
+            if (title.isBlank() || amount < 0 || odo < 0) error = context.getString(R.string.valid_title)
             else { db.add(dialog!!, title.trim(), detail.trim(), amount, odo); dialog = null; error = null; refresh() }
         })
     }
@@ -315,7 +315,7 @@ private fun RoadLogbookApp() {
                             refresh()
                             MaintenanceReminderScheduler.schedule(context)
                         }
-                        .onFailure { error = "Restore was not applied: ${it.message ?: "The backup is invalid."}" }
+                        .onFailure { error = context.getString(R.string.backup_restore_error, it.message ?: context.getString(R.string.invalid_backup)) }
                 }) { Text(stringResource(R.string.replace_data)) }
             },
             dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text(stringResource(R.string.cancel)) } }
@@ -412,12 +412,12 @@ private fun MaintenanceDialog(
                 val days = if (intervalDays.isBlank()) null else intervalDays.toLongOrNull()
                 val km = if (intervalKm.isBlank()) null else intervalKm.toLongOrNull()
                 when {
-                    title.isBlank() -> validation = "Enter a maintenance item."
-                    !dateValid -> validation = "Enter a valid date in YYYY-MM-DD format."
-                    odo == null || odo < 0 -> validation = "Enter a valid non-negative odometer."
-                    intervalDays.isNotBlank() && (days == null || days <= 0) -> validation = "Day interval must be a positive whole number."
-                    intervalKm.isNotBlank() && (km == null || km <= 0) -> validation = "Distance interval must be a positive whole number."
-                    days == null && km == null -> validation = "Enter at least one repeat interval."
+                    title.isBlank() -> validation = context.getString(R.string.enter_item)
+                    !dateValid -> validation = context.getString(R.string.valid_date)
+                    odo == null || odo < 0 -> validation = context.getString(R.string.valid_odo)
+                    intervalDays.isNotBlank() && (days == null || days <= 0) -> validation = context.getString(R.string.valid_days)
+                    intervalKm.isNotBlank() && (km == null || km <= 0) -> validation = context.getString(R.string.valid_km)
+                    days == null && km == null -> validation = context.getString(R.string.enter_interval)
                     else -> onSave(title.trim(), completedDate, odo, days, km)
                 }
             }) { Text(stringResource(R.string.save)) }
@@ -440,7 +440,7 @@ private fun EntryList(entries: List<LogEntry>, currency: java.text.NumberFormat,
                     Column(Modifier.weight(1f)) {
                         Text(entry.title, fontWeight = FontWeight.SemiBold)
                         if (entry.detail.isNotBlank()) Text(entry.detail, style = MaterialTheme.typography.bodySmall)
-                        Text("${entry.date} • ${entry.odometer} km", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.entry_date_odo, entry.date, entry.odometer), style = MaterialTheme.typography.labelSmall)
                         if (entry.amount > 0) Text(currency.format(entry.amount), style = MaterialTheme.typography.bodyMedium)
                     }
                     TextButton(onClick = { onDelete(entry.id) }) { Text(stringResource(R.string.delete)) }
@@ -470,7 +470,7 @@ private fun RecordDialog(kind: String, onDismiss: () -> Unit, onSave: (String,St
     var detail by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("0") }
     var odo by remember { mutableStateOf("0") }
-    val heading = when(kind) { "trips" -> "Record trip"; "fuel" -> "Log fuel"; "service" -> "Add service"; else -> "Add expense" }
+    val heading = when(kind) { "trips" -> stringResource(R.string.record_trip_heading); "fuel" -> stringResource(R.string.log_fuel_heading); "service" -> stringResource(R.string.add_service_heading); else -> stringResource(R.string.add_expense) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(heading) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, { title = it }, label = { Text(if (kind == "trips") "Trip destination / purpose" else "Description") }, singleLine = true)

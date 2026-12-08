@@ -98,4 +98,18 @@
     <string name="notification_due">Скоро срок: %1$s</string>
     <string name="notification_body">Проверьте график обслуживания автомобиля.</string>
     <string name="remaining_label">Осталось: %1$s</string>
+    <string name="add_expense">Добавить расход</string>
+    <string name="record_trip_heading">Записать поездку</string>
+    <string name="log_fuel_heading">Записать заправку</string>
+    <string name="add_service_heading">Добавить обслуживание</string>
+    <string name="trip_heading">Журнал поездок и пробега</string>
+    <string name="fuel_heading">Заправки</string>
+    <string name="service_heading">История обслуживания</string>
+    <string name="expenses_heading">Расходы на автомобиль</string>
+    <string name="entry_date_odo">%1$s • %2$d км</string>
+    <string name="backup_export_error">Не удалось создать резервную копию: %1$s</string>
+    <string name="backup_read_error">Не удалось прочитать резервную копию: %1$s</string>
+    <string name="backup_restore_error">Восстановление не выполнено: %1$s</string>
+    <string name="write_file_error">Не удалось записать файл.</string>
+    <string name="invalid_backup">Резервная копия недействительна.</string>
 </resources>
