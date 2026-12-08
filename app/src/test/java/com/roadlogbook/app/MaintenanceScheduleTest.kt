@@ -46,4 +46,33 @@ class MaintenanceScheduleTest {
         assertEquals(2000L, MaintenanceSchedule.assess(distance, completed, 11000).kilometresRemaining)
         assertEquals(60L, MaintenanceSchedule.assess(time, completed.plusDays(30), 10000).daysRemaining)
     }
+
+    @Test
+    fun distanceDueOdometerSaturatesInsteadOfOverflowing() {
+        val rule = MaintenanceRule(
+            "High mileage component",
+            completed,
+            Long.MAX_VALUE - 100,
+            intervalKm = 200
+        )
+        val beforeLimit = MaintenanceSchedule.assess(
+            rule, completed, Long.MAX_VALUE - 50, warningKm = 0
+        )
+        assertEquals(MaintenanceStatus.UPCOMING, beforeLimit.status)
+        assertEquals(50L, beforeLimit.kilometresRemaining)
+
+        val atLimit = MaintenanceSchedule.assess(
+            rule, completed, Long.MAX_VALUE, warningKm = 0
+        )
+        assertEquals(MaintenanceStatus.OVERDUE, atLimit.status)
+        assertEquals(0L, atLimit.kilometresRemaining)
+    }
+
+    @Test
+    fun rejectsNegativeWarningWindows() {
+        val rule = MaintenanceRule("Oil change", completed, 10000, intervalKm = 3000)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            MaintenanceSchedule.assess(rule, completed, 11000, warningKm = -1)
+        }
+    }
 }
