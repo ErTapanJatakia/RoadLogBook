@@ -165,6 +165,7 @@ private fun RoadLogbookApp() {
     var dialog by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var pendingRestore by remember { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<LogEntry?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
@@ -222,7 +223,7 @@ private fun RoadLogbookApp() {
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    EntryList(records.take(5), currency) { id -> db.delete(id); refresh() }
+                    EntryList(records.take(5), currency) { id -> pendingDelete = records.firstOrNull { it.id == id } }
                     TextButton(onClick = { shareCsv(context, db.csv()) }) { Text(stringResource(R.string.export_csv)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { backupExportLauncher.launch("RoadLogBook-backup.json") }) { Text(stringResource(R.string.create_backup)) }
@@ -272,7 +273,7 @@ private fun RoadLogbookApp() {
                         Text(stringResource(R.string.consumption, economy), style = MaterialTheme.typography.bodyMedium)
                     }
                     if (tab == "expenses") Text(stringResource(R.string.total, currency.format(subset.sumOf { it.amount })), style = MaterialTheme.typography.titleMedium)
-                    EntryList(subset, currency) { id -> db.delete(id); refresh() }
+                    EntryList(subset, currency) { id -> pendingDelete = records.firstOrNull { it.id == id } }
                     if (subset.isEmpty()) Text(stringResource(R.string.no_records), Modifier.padding(vertical = 24.dp))
                 }
             }
@@ -337,6 +338,23 @@ private fun RoadLogbookApp() {
                 }) { Text(stringResource(R.string.replace_data)) }
             },
             dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+    pendingDelete?.let { selected ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.delete_record_title)) },
+            text = { Text(stringResource(R.string.delete_record_body, selected.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    db.delete(selected.id)
+                    pendingDelete = null
+                    refresh()
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
+            }
         )
     }
     error?.let { message -> AlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.ok)) } }, title = { Text(stringResource(R.string.app_error)) }, text = { Text(message) }) }
