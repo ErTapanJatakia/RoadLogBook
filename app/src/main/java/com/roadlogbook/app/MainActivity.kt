@@ -129,12 +129,10 @@ private fun RoadLogbookApp() {
                     val subset = records.filter { it.kind == tab }
                     Text(when(tab) { "trips" -> "Trip & mileage log"; "fuel" -> "Fuel fill-ups"; "service" -> "Service history"; else -> "Vehicle expenses" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     if (tab == "fuel") {
-                        val fuel = subset.sortedBy { it.odometer }
-                        val economy = if (fuel.size >= 2) {
-                            val litres = fuel.drop(1).sumOf { it.amount }
-                            val distance = fuel.last().odometer - fuel.first().odometer
-                            if (distance > 0 && litres > 0) String.format(Locale.getDefault(), "%.1f L/100 km", litres * 100 / distance) else "—"
-                        } else "Add two odometer readings to estimate consumption"
+                        val fuel = subset.map { FuelReading(it.odometer, it.amount) }
+                        val economy = FuelEconomy.litresPer100Km(fuel)
+                            ?.let { String.format(Locale.getDefault(), "%.1f L/100 km", it) }
+                            ?: "Add two valid odometer readings to estimate consumption"
                         Text("Consumption estimate: $economy", style = MaterialTheme.typography.bodyMedium)
                     }
                     if (tab == "expenses") Text("Total: ${currency.format(subset.sumOf { it.amount })}", style = MaterialTheme.typography.titleMedium)
