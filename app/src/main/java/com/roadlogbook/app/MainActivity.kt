@@ -152,6 +152,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RoadLogbookApp() {
     val context = LocalContext.current
+    val db = remember { RoadDatabase(context) }
+    var vehicle by remember { mutableStateOf(db.vehicle()) }
+    var records by remember { mutableStateOf(db.records()) }
+    var maintenance by remember { mutableStateOf(db.maintenanceEntries()) }
+    var tab by remember { mutableStateOf("overview") }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var pendingRestore by remember { mutableStateOf<String?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
@@ -166,14 +174,6 @@ private fun RoadLogbookApp() {
         }.onSuccess { pendingRestore = it }
             .onFailure { error = "Backup could not be read: ${it.message ?: "Invalid file."}" }
     }
-    val db = remember { RoadDatabase(context) }
-    var vehicle by remember { mutableStateOf(db.vehicle()) }
-    var records by remember { mutableStateOf(db.records()) }
-    var maintenance by remember { mutableStateOf(db.maintenanceEntries()) }
-    var tab by remember { mutableStateOf("overview") }
-    var dialog by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var pendingRestore by remember { mutableStateOf<String?>(null) }
     fun refresh() { vehicle = db.vehicle(); records = db.records(); maintenance = db.maintenanceEntries() }
     val currency = remember { java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()) }
     Scaffold(
