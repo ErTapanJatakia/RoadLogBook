@@ -84,6 +84,18 @@ jobs:
             exit 1
           fi
           echo "Release APK signature verified; registered certificate fingerprint matches."
+      - name: Validate release APK alignment and package metadata
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          BUILD_TOOLS="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/35.0.0"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/release-apk-badging.txt"
+          grep -F "package: name='com.roadlogbook.app' versionCode='1' versionName='1.0.0'" "$RUNNER_TEMP/release-apk-badging.txt"
+          grep -F "sdkVersion:'26'" "$RUNNER_TEMP/release-apk-badging.txt"
+          grep -F "targetSdkVersion:'35'" "$RUNNER_TEMP/release-apk-badging.txt"
       - name: Upload signed release APK and checksum
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
