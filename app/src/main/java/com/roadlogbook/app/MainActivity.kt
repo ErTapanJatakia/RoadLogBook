@@ -206,14 +206,14 @@ private fun RoadLogbookApp() {
                                 Text(stringResource(R.string.vehicle_baseline, vehicle!![2]))
                             }
                             Spacer(Modifier.height(8.dp))
-                            Button(onClick = { dialog = "vehicle" }) { Text(if (vehicle == null) "Add vehicle" else "Edit vehicle") }
+                            Button(onClick = { dialog = "vehicle" }) { Text(if (vehicle == null) stringResource(R.string.add_vehicle) else stringResource(R.string.edit_vehicle)) }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SummaryCard("Trips", records.count { it.kind == "trips" }.toString(), Modifier.weight(1f))
-                        SummaryCard("Fuel logs", records.count { it.kind == "fuel" }.toString(), Modifier.weight(1f))
-                        SummaryCard("Services", records.count { it.kind == "service" }.toString(), Modifier.weight(1f))
+                        SummaryCard(stringResource(R.string.trips), records.count { it.kind == "trips" }.toString(), Modifier.weight(1f))
+                        SummaryCard(stringResource(R.string.fuel_logs), records.count { it.kind == "fuel" }.toString(), Modifier.weight(1f))
+                        SummaryCard(stringResource(R.string.services), records.count { it.kind == "service" }.toString(), Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -258,7 +258,7 @@ private fun RoadLogbookApp() {
                         val fuel = subset.map { FuelReading(it.odometer, it.amount) }
                         val economy = FuelEconomy.litresPer100Km(fuel)
                             ?.let { String.format(Locale.getDefault(), "%.1f L/100 km", it) }
-                            ?: "Add two valid odometer readings to estimate consumption"
+                            ?: context.getString(R.string.fuel_hint)
                         Text(stringResource(R.string.consumption, economy), style = MaterialTheme.typography.bodyMedium)
                     }
                     if (tab == "expenses") Text(stringResource(R.string.total, currency.format(subset.sumOf { it.amount })), style = MaterialTheme.typography.titleMedium)
@@ -288,7 +288,7 @@ private fun RoadLogbookApp() {
                         error = null
                         refresh()
                     } catch (e: IllegalArgumentException) {
-                        error = e.message ?: "Check the maintenance interval."
+                        error = e.message ?: context.getString(R.string.check_interval)
                     }
                 }
             )
@@ -476,9 +476,9 @@ private fun RecordDialog(kind: String, onDismiss: () -> Unit, onSave: (String,St
     val heading = when(kind) { "trips" -> stringResource(R.string.record_trip_heading); "fuel" -> stringResource(R.string.log_fuel_heading); "service" -> stringResource(R.string.add_service_heading); else -> stringResource(R.string.add_expense) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(heading) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(title, { title = it }, label = { Text(if (kind == "trips") "Trip destination / purpose" else "Description") }, singleLine = true)
-            OutlinedTextField(detail, { detail = it }, label = { Text(if (kind == "fuel") "Fuel type / litres" else "Notes (optional)") })
-            OutlinedTextField(amount, { amount = it }, label = { Text(if (kind == "fuel") "Litres filled" else "Amount / cost") }, singleLine = true)
+            OutlinedTextField(title, { title = it }, label = { Text(if (kind == "trips") stringResource(R.string.trip_title) else stringResource(R.string.description)) }, singleLine = true)
+            OutlinedTextField(detail, { detail = it }, label = { Text(if (kind == "fuel") stringResource(R.string.fuel_type) else stringResource(R.string.notes)) })
+            OutlinedTextField(amount, { amount = it }, label = { Text(if (kind == "fuel") stringResource(R.string.litres_filled) else stringResource(R.string.amount_cost)) }, singleLine = true)
             OutlinedTextField(odo, { odo = it }, label = { Text(stringResource(R.string.odometer)) }, singleLine = true)
         }
     }, confirmButton = { TextButton(onClick = { onSave(title,detail,amount.toDoubleOrNull() ?: -1.0,odo.toLongOrNull() ?: -1) }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
@@ -487,8 +487,8 @@ private fun RecordDialog(kind: String, onDismiss: () -> Unit, onSave: (String,St
 private fun shareCsv(context: Context, csv: String) {
     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
         type = "text/csv"
-        putExtra(android.content.Intent.EXTRA_SUBJECT, "RoadLogbook export")
+        putExtra(android.content.Intent.EXTRA_SUBJECT, context.getString(R.string.csv_subject))
         putExtra(android.content.Intent.EXTRA_TEXT, csv)
     }
-    context.startActivity(android.content.Intent.createChooser(intent, "Export records"))
+    context.startActivity(android.content.Intent.createChooser(intent, context.getString(R.string.export_csv)))
 }

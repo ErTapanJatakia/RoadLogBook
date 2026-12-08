@@ -108,4 +108,7 @@
     <string name="backup_restore_error">Restore was not applied: %1$s</string>
     <string name="write_file_error">Unable to write file.</string>
     <string name="invalid_backup">The backup is invalid.</string>
+    <string name="fuel_logs">Fuel logs</string>
+    <string name="services">Services</string>
+    <string name="csv_subject">RoadLogBook records export</string>
 </resources>

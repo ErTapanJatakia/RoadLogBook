@@ -108,4 +108,7 @@
     <string name="backup_restore_error">Восстановление не выполнено: %1$s</string>
     <string name="write_file_error">Не удалось записать файл.</string>
     <string name="invalid_backup">Резервная копия недействительна.</string>
+    <string name="fuel_logs">Заправки</string>
+    <string name="services">Обслуживание</string>
+    <string name="csv_subject">Экспорт записей RoadLogBook</string>
 </resources>
