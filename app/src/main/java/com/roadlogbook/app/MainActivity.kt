@@ -384,11 +384,11 @@ private fun MaintenanceList(
 
 @Composable
 private fun MaintenanceDialog(
-    val context = LocalContext.current
     currentOdometerKm: Long,
     onDismiss: () -> Unit,
     onSave: (String, String, Long, Long?, Long?) -> Unit
 ) {
+    val context = LocalContext.current
     var title by remember { mutableStateOf("") }
     var completedDate by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
     var completedOdometer by remember { mutableStateOf(currentOdometerKm.toString()) }
