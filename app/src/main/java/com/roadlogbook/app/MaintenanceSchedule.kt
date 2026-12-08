@@ -21,6 +21,13 @@ data class MaintenanceRule(
         require(intervalKm == null || intervalKm > 0) { "Distance interval must be positive." }
         require(intervalDays != null || intervalKm != null) { "At least one interval is required." }
     }
+
+    /** Subtracts without wrapping when a future completion date meets a huge interval. */
+    private fun saturatingSubtract(left: Long, right: Long): Long {
+        if (right > 0 && left < Long.MIN_VALUE + right) return Long.MIN_VALUE
+        if (right < 0 && left > Long.MAX_VALUE + right) return Long.MAX_VALUE
+        return left - right
+    }
 }
 
 enum class MaintenanceStatus { UPCOMING, DUE_SOON, OVERDUE }
@@ -48,7 +55,7 @@ object MaintenanceSchedule {
         require(warningDays >= 0 && warningKm >= 0) { "Warning windows cannot be negative." }
 
         val daysLeft = rule.intervalDays?.let {
-            it - ChronoUnit.DAYS.between(rule.lastCompletedDate, today)
+            saturatingSubtract(it, ChronoUnit.DAYS.between(rule.lastCompletedDate, today))
         }
         val kmLeft = rule.intervalKm?.let {
             val dueAt = if (it > Long.MAX_VALUE - rule.lastCompletedOdometerKm) {

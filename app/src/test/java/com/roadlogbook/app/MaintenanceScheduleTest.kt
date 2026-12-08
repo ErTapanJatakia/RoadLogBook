@@ -69,6 +69,21 @@ class MaintenanceScheduleTest {
     }
 
     @Test
+    fun futureCompletionDateCannotOverflowLargeDayInterval() {
+        val rule = MaintenanceRule(
+            "Long interval",
+            completed.plusDays(10),
+            10000,
+            intervalDays = Long.MAX_VALUE
+        )
+        val result = MaintenanceSchedule.assess(
+            rule, completed, 10000, warningDays = 0
+        )
+        assertEquals(MaintenanceStatus.UPCOMING, result.status)
+        assertEquals(Long.MAX_VALUE, result.daysRemaining)
+    }
+
+    @Test
     fun rejectsNegativeWarningWindows() {
         val rule = MaintenanceRule("Oil change", completed, 10000, intervalKm = 3000)
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
