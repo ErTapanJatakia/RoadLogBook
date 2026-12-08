@@ -168,9 +168,10 @@ internal object RoadBackup {
         require(item.has(key) && !item.isNull(key)) { "Missing $key." }
         val value = item.get(key)
         require(value is Number) { "Invalid $key." }
-        val number = value.toDouble()
-        require(number.isFinite() && number >= 0.0 && number <= Long.MAX_VALUE.toDouble() && number % 1.0 == 0.0) { "Invalid $key." }
-        return number.toLong()
+        val exact = runCatching { java.math.BigDecimal(value.toString()).longValueExact() }
+            .getOrNull()
+        require(exact != null && exact >= 0L) { "Invalid $key." }
+        return exact
     }
     private fun finiteNonNegative(item: JSONObject, key: String): Double {
         require(item.has(key) && !item.isNull(key)) { "Missing $key." }
