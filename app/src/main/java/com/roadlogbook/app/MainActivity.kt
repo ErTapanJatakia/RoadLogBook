@@ -7,6 +7,11 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,7 +30,7 @@ import java.util.Date
 import java.util.Locale
 
 private data class LogEntry(val id: Long, val kind: String, val title: String, val detail: String, val amount: Double, val odometer: Long, val date: String)
-private data class MaintenanceEntry(
+internal data class MaintenanceEntry(
     val id: Long,
     val title: String,
     val lastCompletedDate: String,
@@ -35,7 +40,7 @@ private data class MaintenanceEntry(
     val active: Boolean
 )
 
-private class RoadDatabase(context: Context) : SQLiteOpenHelper(context, "roadlogbook.db", null, 2) {
+internal class RoadDatabase(context: Context) : SQLiteOpenHelper(context, "roadlogbook.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE vehicle(id INTEGER PRIMARY KEY, name TEXT NOT NULL, registration TEXT, baseline INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE records(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, detail TEXT, amount REAL NOT NULL DEFAULT 0, odometer INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL)")
@@ -138,6 +143,7 @@ private class RoadDatabase(context: Context) : SQLiteOpenHelper(context, "roadlo
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MaintenanceReminderScheduler.schedule(this)
         setContent { MaterialTheme { RoadLogbookApp() } }
     }
 }
@@ -146,6 +152,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RoadLogbookApp() {
     val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val db = remember { RoadDatabase(context) }
     var vehicle by remember { mutableStateOf(db.vehicle()) }
     var records by remember { mutableStateOf(db.records()) }
@@ -254,6 +261,10 @@ private fun RoadLogbookApp() {
                 onSave = { title, completedDate, completedOdometer, intervalDays, intervalKm ->
                     try {
                         db.addMaintenance(title, completedDate, completedOdometer, intervalDays, intervalKm)
+                        MaintenanceReminderScheduler.schedule(context)
+                        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
                         dialog = null
                         error = null
                         refresh()
