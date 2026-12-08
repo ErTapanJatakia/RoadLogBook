@@ -67,6 +67,8 @@
     <string name="amount_cost">Сумма / стоимость</string>
     <string name="odometer">Пробег (км)</string>
     <string name="delete">Удалить</string>
+    <string name="delete_record_title">Удалить эту запись?</string>
+    <string name="delete_record_body">Запись «%1$s» будет удалена без возможности восстановления.</string>
     <string name="vehicle_baseline">Начальный пробег: %1$s км</string>
     <string name="record_vehicle">Добавьте автомобиль, чтобы вести учёт пробега, топлива и обслуживания.</string>
     <string name="replace_title">Заменить текущие данные?</string>
