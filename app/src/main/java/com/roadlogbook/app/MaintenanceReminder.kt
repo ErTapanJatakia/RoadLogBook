@@ -11,7 +11,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import java.time.LocalDate
-import java.util.Calendar
 
 /** Device-local daily reminders; inexact alarms avoid special exact-alarm access. */
 object MaintenanceReminderScheduler {
