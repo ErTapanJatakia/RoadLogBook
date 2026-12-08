@@ -153,6 +153,19 @@ class MainActivity : ComponentActivity() {
 private fun RoadLogbookApp() {
     val context = LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(RoadBackup.export(db)) }
+                ?: error("Unable to open the selected backup destination.")
+        }.onFailure { error = "Backup export failed: ${it.message ?: "Unable to write file."}" }
+    }
+    val backupImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("Unable to read the selected backup file.")
+        }.onSuccess { pendingRestore = it }
+            .onFailure { error = "Backup could not be read: ${it.message ?: "Invalid file."}" }
+    }
     val db = remember { RoadDatabase(context) }
     var vehicle by remember { mutableStateOf(db.vehicle()) }
     var records by remember { mutableStateOf(db.records()) }
@@ -160,6 +173,7 @@ private fun RoadLogbookApp() {
     var tab by remember { mutableStateOf("overview") }
     var dialog by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pendingRestore by remember { mutableStateOf<String?>(null) }
     fun refresh() { vehicle = db.vehicle(); records = db.records(); maintenance = db.maintenanceEntries() }
     val currency = remember { java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()) }
     Scaffold(
@@ -205,6 +219,10 @@ private fun RoadLogbookApp() {
                     Text("Recent activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     EntryList(records.take(5), currency) { id -> db.delete(id); refresh() }
                     TextButton(onClick = { shareCsv(context, db.csv()) }) { Text("Export records (CSV)") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { backupExportLauncher.launch("RoadLogBook-backup.json") }) { Text("Create full backup") }
+                        OutlinedButton(onClick = { backupImportLauncher.launch(arrayOf("application/json", "text/*")) }) { Text("Restore backup") }
+                    }
                 }
                 "maintenance" -> {
                     val currentOdometer = maxOf(
@@ -283,7 +301,27 @@ private fun RoadLogbookApp() {
             else { db.add(dialog!!, title.trim(), detail.trim(), amount, odo); dialog = null; error = null; refresh() }
         })
     }
-    error?.let { message -> AlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }, title = { Text("Check entry") }, text = { Text(message) }) }
+    pendingRestore?.let { backupJson ->
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("Replace current data?") },
+            text = { Text("The selected backup will replace the vehicle profile, all trip/fuel/service/expense records, and all maintenance schedules (including archived items). The file is validated first. This action cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching { RoadBackup.restore(db, backupJson) }
+                        .onSuccess {
+                            pendingRestore = null
+                            error = null
+                            refresh()
+                            MaintenanceReminderScheduler.schedule(context)
+                        }
+                        .onFailure { error = "Restore was not applied: ${it.message ?: "The backup is invalid."}" }
+                }) { Text("Replace data") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } }
+        )
+    }
+    error?.let { message -> AlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }, title = { Text("RoadLogBook") }, text = { Text(message) }) }
 }
 
 @Composable
