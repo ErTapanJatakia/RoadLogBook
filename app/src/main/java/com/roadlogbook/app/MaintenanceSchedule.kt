@@ -51,7 +51,12 @@ object MaintenanceSchedule {
             it - ChronoUnit.DAYS.between(rule.lastCompletedDate, today)
         }
         val kmLeft = rule.intervalKm?.let {
-            rule.lastCompletedOdometerKm + it - currentOdometerKm
+            val dueAt = if (it > Long.MAX_VALUE - rule.lastCompletedOdometerKm) {
+                Long.MAX_VALUE
+            } else {
+                rule.lastCompletedOdometerKm + it
+            }
+            dueAt - currentOdometerKm
         }
 
         val overdue = (daysLeft != null && daysLeft <= 0) || (kmLeft != null && kmLeft <= 0)
