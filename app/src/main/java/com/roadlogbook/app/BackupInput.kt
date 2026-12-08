@@ -22,7 +22,18 @@ internal object BackupInput {
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            if (count == 0) continue
+            if (count == 0) {
+                // Some custom/provider streams may temporarily return zero for a non-empty read.
+                // Fall back to a single-byte read so the loop always makes progress.
+                val single = input.read()
+                if (single < 0) break
+                require(total < MAX_BACKUP_BYTES) {
+                    "Backup file exceeds the 20 MB size limit."
+                }
+                output.write(single)
+                total++
+                continue
+            }
             require(count <= MAX_BACKUP_BYTES - total) {
                 "Backup file exceeds the 20 MB size limit."
             }
