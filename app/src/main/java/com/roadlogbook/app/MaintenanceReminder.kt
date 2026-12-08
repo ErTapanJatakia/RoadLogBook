@@ -37,8 +37,8 @@ object MaintenanceReminderScheduler {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(NotificationChannel(
-                CHANNEL_ID, "Maintenance reminders", NotificationManager.IMPORTANCE_DEFAULT
-            ).apply { description = "Local reminders for vehicle maintenance schedules" })
+                CHANNEL_ID, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = context.getString(R.string.notification_description) })
         }
     }
 
@@ -58,11 +58,11 @@ object MaintenanceReminderScheduler {
                 }.getOrNull() ?: return@forEach
                 val assessment = runCatching { MaintenanceSchedule.assess(rule, LocalDate.now(), currentOdometer) }.getOrNull() ?: return@forEach
                 if (assessment.status != MaintenanceStatus.UPCOMING) {
-                    val label = if (assessment.status == MaintenanceStatus.OVERDUE) "Overdue" else "Due soon"
+                    val label = if (assessment.status == MaintenanceStatus.OVERDUE) context.getString(R.string.overdue) else context.getString(R.string.due_soon)
                     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL_ID) else Notification.Builder(context)
                     val notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
-                        .setContentTitle("$label: ${entry.title}")
-                        .setContentText("Review your vehicle maintenance schedule.")
+                        .setContentTitle(context.getString(if (assessment.status == MaintenanceStatus.OVERDUE) R.string.notification_overdue else R.string.notification_due, entry.title))
+                        .setContentText(context.getString(R.string.notification_body))
                         .setAutoCancel(true)
                         .build()
                     manager.notify(entry.id.toInt(), notification)

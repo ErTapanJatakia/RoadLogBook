@@ -177,33 +177,33 @@ private fun RoadLogbookApp() {
     fun refresh() { vehicle = db.vehicle(); records = db.records(); maintenance = db.maintenanceEntries() }
     val currency = remember { java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("RoadLogbook", fontWeight = FontWeight.Bold) }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) }) },
         floatingActionButton = {
             if (tab != "overview") FloatingActionButton(onClick = { dialog = tab }) { Text("+") }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             ScrollableTabRow(selectedTabIndex = listOf("overview","trips","fuel","service","expenses","maintenance").indexOf(tab).coerceAtLeast(0)) {
-                listOf("overview" to "Home", "trips" to "Trips", "fuel" to "Fuel", "service" to "Service", "expenses" to "Costs", "maintenance" to "Maintenance").forEach { (key,label) ->
+                listOf("overview" to context.getString(R.string.home), "trips" to context.getString(R.string.trips), "fuel" to context.getString(R.string.fuel), "service" to context.getString(R.string.service), "expenses" to context.getString(R.string.costs), "maintenance" to context.getString(R.string.maintenance)).forEach { (key,label) ->
                     Tab(selected = tab == key, onClick = { tab = key }, text = { Text(label) })
                 }
             }
             Spacer(Modifier.height(12.dp))
             when (tab) {
                 "overview" -> {
-                    Text("Your vehicle, in control", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Offline vehicle records • stored on this device", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.headline), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.offline), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(12.dp))
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("MY VEHICLE", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.my_vehicle), style = MaterialTheme.typography.labelLarge)
                             if (vehicle == null) {
-                                Text("No vehicle added", style = MaterialTheme.typography.titleLarge)
-                                Text("Add your vehicle to start recording mileage, fuel and maintenance.")
+                                Text(stringResource(R.string.no_vehicle), style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.add_vehicle_body))
                             } else {
                                 Text(vehicle!![0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(vehicle!![1])
-                                Text("Odometer baseline: ${vehicle!![2]} km")
+                                Text(stringResource(R.string.vehicle_baseline, vehicle!![2]))
                             }
                             Spacer(Modifier.height(8.dp))
                             Button(onClick = { dialog = "vehicle" }) { Text(if (vehicle == null) "Add vehicle" else "Edit vehicle") }
@@ -216,12 +216,12 @@ private fun RoadLogbookApp() {
                         SummaryCard("Services", records.count { it.kind == "service" }.toString(), Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("Recent activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     EntryList(records.take(5), currency) { id -> db.delete(id); refresh() }
-                    TextButton(onClick = { shareCsv(context, db.csv()) }) { Text("Export records (CSV)") }
+                    TextButton(onClick = { shareCsv(context, db.csv()) }) { Text(stringResource(R.string.export_csv)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { backupExportLauncher.launch("RoadLogBook-backup.json") }) { Text("Create full backup") }
-                        OutlinedButton(onClick = { backupImportLauncher.launch(arrayOf("application/json", "text/*")) }) { Text("Restore backup") }
+                        OutlinedButton(onClick = { backupExportLauncher.launch("RoadLogBook-backup.json") }) { Text(stringResource(R.string.create_backup)) }
+                        OutlinedButton(onClick = { backupImportLauncher.launch(arrayOf("application/json", "text/*")) }) { Text(stringResource(R.string.restore_backup)) }
                     }
                 }
                 "maintenance" -> {
@@ -229,11 +229,11 @@ private fun RoadLogbookApp() {
                         vehicle?.getOrNull(2)?.toLongOrNull() ?: 0L,
                         records.maxOfOrNull { it.odometer } ?: 0L
                     )
-                    Text("Maintenance schedule", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Recurring service intervals by date, distance, or whichever comes first.")
+                    Text(stringResource(R.string.maintenance_schedule), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.maintenance_desc))
                     Spacer(Modifier.height(8.dp))
                     if (maintenance.isEmpty()) {
-                        Text("No maintenance schedules yet. Tap + to add an interval.", Modifier.padding(vertical = 24.dp))
+                        Text(stringResource(R.string.no_schedules), Modifier.padding(vertical = 24.dp))
                     } else {
                         MaintenanceList(
                             entries = maintenance,
@@ -258,11 +258,11 @@ private fun RoadLogbookApp() {
                         val economy = FuelEconomy.litresPer100Km(fuel)
                             ?.let { String.format(Locale.getDefault(), "%.1f L/100 km", it) }
                             ?: "Add two valid odometer readings to estimate consumption"
-                        Text("Consumption estimate: $economy", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.consumption, economy), style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (tab == "expenses") Text("Total: ${currency.format(subset.sumOf { it.amount })}", style = MaterialTheme.typography.titleMedium)
+                    if (tab == "expenses") Text(stringResource(R.string.total, currency.format(subset.sumOf { it.amount })), style = MaterialTheme.typography.titleMedium)
                     EntryList(subset, currency) { id -> db.delete(id); refresh() }
-                    if (subset.isEmpty()) Text("No records yet. Tap + to add your first entry.", Modifier.padding(vertical = 24.dp))
+                    if (subset.isEmpty()) Text(stringResource(R.string.no_records), Modifier.padding(vertical = 24.dp))
                 }
             }
         }
@@ -304,8 +304,8 @@ private fun RoadLogbookApp() {
     pendingRestore?.let { backupJson ->
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("Replace current data?") },
-            text = { Text("The selected backup will replace the vehicle profile, all trip/fuel/service/expense records, and all maintenance schedules (including archived items). The file is validated first. This action cannot be undone.") },
+            title = { Text(stringResource(R.string.replace_title)) },
+            text = { Text(stringResource(R.string.replace_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     runCatching { RoadBackup.restore(db, backupJson) }
@@ -316,12 +316,12 @@ private fun RoadLogbookApp() {
                             MaintenanceReminderScheduler.schedule(context)
                         }
                         .onFailure { error = "Restore was not applied: ${it.message ?: "The backup is invalid."}" }
-                }) { Text("Replace data") }
+                }) { Text(stringResource(R.string.replace_data)) }
             },
-            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text(stringResource(R.string.cancel)) } }
         )
     }
-    error?.let { message -> AlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }, title = { Text("RoadLogBook") }, text = { Text(message) }) }
+    error?.let { message -> AlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.ok)) } }, title = { Text(stringResource(R.string.app_error)) }, text = { Text(message) }) }
 }
 
 @Composable
@@ -348,7 +348,7 @@ private fun MaintenanceList(
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Last completed: ${entry.lastCompletedDate} at ${entry.lastCompletedOdometerKm} km")
+                    Text(stringResource(R.string.last_completed, entry.lastCompletedDate, entry.lastCompletedOdometerKm))
                     Text(
                         when (assessment?.status) {
                             MaintenanceStatus.OVERDUE -> "OVERDUE"
@@ -368,11 +368,11 @@ private fun MaintenanceList(
                             it.daysRemaining?.let { days -> add("${days} days") }
                             it.kilometresRemaining?.let { km -> add("${km} km") }
                         }
-                        if (remaining.isNotEmpty()) Text("Remaining: ${remaining.joinToString(" / ")}")
+                        if (remaining.isNotEmpty()) Text(stringResource(R.string.remaining_label, remaining.joinToString(" / ")))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onComplete(entry) }) { Text("Mark completed") }
-                        TextButton(onClick = { onArchive(entry) }) { Text("Archive") }
+                        TextButton(onClick = { onComplete(entry) }) { Text(stringResource(R.string.mark_completed)) }
+                        TextButton(onClick = { onArchive(entry) }) { Text(stringResource(R.string.archive)) }
                     }
                 }
             }
@@ -394,14 +394,14 @@ private fun MaintenanceDialog(
     var validation by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add maintenance interval") },
+        title = { Text(stringResource(R.string.add_interval)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("Maintenance item") }, singleLine = true)
-                OutlinedTextField(completedDate, { completedDate = it }, label = { Text("Last completed date (YYYY-MM-DD)") }, singleLine = true)
-                OutlinedTextField(completedOdometer, { completedOdometer = it }, label = { Text("Last completed odometer (km)") }, singleLine = true)
-                OutlinedTextField(intervalDays, { intervalDays = it }, label = { Text("Repeat every N days (optional)") }, singleLine = true)
-                OutlinedTextField(intervalKm, { intervalKm = it }, label = { Text("Repeat every N km (optional)") }, singleLine = true)
+                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.maintenance_item)) }, singleLine = true)
+                OutlinedTextField(completedDate, { completedDate = it }, label = { Text(stringResource(R.string.last_completed_date)) }, singleLine = true)
+                OutlinedTextField(completedOdometer, { completedOdometer = it }, label = { Text(stringResource(R.string.last_completed_odo)) }, singleLine = true)
+                OutlinedTextField(intervalDays, { intervalDays = it }, label = { Text(stringResource(R.string.repeat_days)) }, singleLine = true)
+                OutlinedTextField(intervalKm, { intervalKm = it }, label = { Text(stringResource(R.string.repeat_km)) }, singleLine = true)
                 validation?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -420,9 +420,9 @@ private fun MaintenanceDialog(
                     days == null && km == null -> validation = "Enter at least one repeat interval."
                     else -> onSave(title.trim(), completedDate, odo, days, km)
                 }
-            }) { Text("Save") }
+            }) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
@@ -443,7 +443,7 @@ private fun EntryList(entries: List<LogEntry>, currency: java.text.NumberFormat,
                         Text("${entry.date} • ${entry.odometer} km", style = MaterialTheme.typography.labelSmall)
                         if (entry.amount > 0) Text(currency.format(entry.amount), style = MaterialTheme.typography.bodyMedium)
                     }
-                    TextButton(onClick = { onDelete(entry.id) }) { Text("Delete") }
+                    TextButton(onClick = { onDelete(entry.id) }) { Text(stringResource(R.string.delete)) }
                 }
             }
         }
@@ -455,13 +455,13 @@ private fun VehicleDialog(vehicle: Array<String>?, onDismiss: () -> Unit, onSave
     var name by remember { mutableStateOf(vehicle?.get(0) ?: "") }
     var reg by remember { mutableStateOf(vehicle?.get(1) ?: "") }
     var odo by remember { mutableStateOf(vehicle?.get(2) ?: "0") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Vehicle profile") }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.vehicle_profile)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(name, { name = it }, label = { Text("Vehicle name / model") }, singleLine = true)
-            OutlinedTextField(reg, { reg = it }, label = { Text("Registration (optional)") }, singleLine = true)
-            OutlinedTextField(odo, { odo = it }, label = { Text("Current odometer (km)") }, singleLine = true)
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.vehicle_name)) }, singleLine = true)
+            OutlinedTextField(reg, { reg = it }, label = { Text(stringResource(R.string.registration)) }, singleLine = true)
+            OutlinedTextField(odo, { odo = it }, label = { Text(stringResource(R.string.current_odo)) }, singleLine = true)
         }
-    }, confirmButton = { TextButton(onClick = { onSave(name,reg,odo.toLongOrNull() ?: -1) }) { Text("Save") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+    }, confirmButton = { TextButton(onClick = { onSave(name,reg,odo.toLongOrNull() ?: -1) }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
 @Composable
@@ -476,9 +476,9 @@ private fun RecordDialog(kind: String, onDismiss: () -> Unit, onSave: (String,St
             OutlinedTextField(title, { title = it }, label = { Text(if (kind == "trips") "Trip destination / purpose" else "Description") }, singleLine = true)
             OutlinedTextField(detail, { detail = it }, label = { Text(if (kind == "fuel") "Fuel type / litres" else "Notes (optional)") })
             OutlinedTextField(amount, { amount = it }, label = { Text(if (kind == "fuel") "Litres filled" else "Amount / cost") }, singleLine = true)
-            OutlinedTextField(odo, { odo = it }, label = { Text("Odometer (km)") }, singleLine = true)
+            OutlinedTextField(odo, { odo = it }, label = { Text(stringResource(R.string.odometer)) }, singleLine = true)
         }
-    }, confirmButton = { TextButton(onClick = { onSave(title,detail,amount.toDoubleOrNull() ?: -1.0,odo.toLongOrNull() ?: -1) }) { Text("Save") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+    }, confirmButton = { TextButton(onClick = { onSave(title,detail,amount.toDoubleOrNull() ?: -1.0,odo.toLongOrNull() ?: -1) }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
 private fun shareCsv(context: Context, csv: String) {
