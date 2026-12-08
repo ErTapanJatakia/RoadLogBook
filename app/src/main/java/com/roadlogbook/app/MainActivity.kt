@@ -346,7 +346,7 @@ private fun MaintenanceList(
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.last_completed, entry.lastCompletedDate, entry.lastCompletedOdometerKm))
+                    Text(stringResource(R.string.last_completed, formatDisplayDate(entry.lastCompletedDate, Locale.getDefault()), entry.lastCompletedOdometerKm))
                     Text(
                         when (assessment?.status) {
                             MaintenanceStatus.OVERDUE -> stringResource(R.string.overdue)
@@ -439,7 +439,7 @@ private fun EntryList(entries: List<LogEntry>, currency: java.text.NumberFormat,
                     Column(Modifier.weight(1f)) {
                         Text(entry.title, fontWeight = FontWeight.SemiBold)
                         if (entry.detail.isNotBlank()) Text(entry.detail, style = MaterialTheme.typography.bodySmall)
-                        Text(stringResource(R.string.entry_date_odo, entry.date, entry.odometer), style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.entry_date_odo, formatDisplayDate(entry.date, Locale.getDefault()), entry.odometer), style = MaterialTheme.typography.labelSmall)
                         if (entry.amount > 0) Text(currency.format(entry.amount), style = MaterialTheme.typography.bodyMedium)
                     }
                     TextButton(onClick = { onDelete(entry.id) }) { Text(stringResource(R.string.delete)) }
