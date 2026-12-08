@@ -182,7 +182,7 @@ private fun RoadLogbookApp() {
             if (tab != "overview") FloatingActionButton(onClick = { dialog = tab }) { Text("+") }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             ScrollableTabRow(selectedTabIndex = listOf("overview","trips","fuel","service","expenses","maintenance").indexOf(tab).coerceAtLeast(0)) {
                 listOf("overview" to context.getString(R.string.home), "trips" to context.getString(R.string.trips), "fuel" to context.getString(R.string.fuel), "service" to context.getString(R.string.service), "expenses" to context.getString(R.string.costs), "maintenance" to context.getString(R.string.maintenance)).forEach { (key,label) ->
                     Tab(selected = tab == key, onClick = { tab = key }, text = { Text(label) })
@@ -333,7 +333,7 @@ private fun MaintenanceList(
     onComplete: (MaintenanceEntry) -> Unit,
     onArchive: (MaintenanceEntry) -> Unit
 ) {
-    LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(entries, key = { it.id }) { entry ->
             val rule = runCatching {
                 MaintenanceRule(
@@ -436,7 +436,7 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun EntryList(entries: List<LogEntry>, currency: java.text.NumberFormat, onDelete: (Long) -> Unit) {
-    LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(entries, key = { it.id }) { entry ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
