@@ -67,6 +67,8 @@
     <string name="amount_cost">Amount / cost</string>
     <string name="odometer">Odometer (km)</string>
     <string name="delete">Delete</string>
+    <string name="delete_record_title">Delete this record?</string>
+    <string name="delete_record_body">“%1$s” will be permanently deleted. This action cannot be undone.</string>
     <string name="vehicle_baseline">Odometer baseline: %1$s km</string>
     <string name="record_vehicle">Add your vehicle to start recording mileage, fuel and maintenance.</string>
     <string name="replace_title">Replace current data?</string>
