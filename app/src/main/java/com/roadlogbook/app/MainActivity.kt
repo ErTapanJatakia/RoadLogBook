@@ -169,7 +169,7 @@ private fun RoadLogbookApp() {
     }
     val backupImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            context.contentResolver.openInputStream(uri)?.use { BackupInput.readUtf8(it) }
                 ?: error("Unable to read the selected backup file.")
         }.onSuccess { pendingRestore = it }
             .onFailure { error = context.getString(R.string.backup_read_error, it.message ?: context.getString(R.string.invalid_file)) }
