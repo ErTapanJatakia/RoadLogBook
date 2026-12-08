@@ -54,14 +54,14 @@ object MaintenanceSchedule {
         require(currentOdometerKm >= 0) { "Odometer cannot be negative." }
         require(warningDays >= 0 && warningKm >= 0) { "Warning windows cannot be negative." }
 
-        val daysLeft = rule.intervalDays?.let {
-            saturatingSubtract(it, ChronoUnit.DAYS.between(rule.lastCompletedDate, today))
+        val daysLeft: Long? = rule.intervalDays?.let { interval ->
+            saturatingSubtract(interval, ChronoUnit.DAYS.between(rule.lastCompletedDate, today))
         }
-        val kmLeft = rule.intervalKm?.let {
-            val dueAt = if (it > Long.MAX_VALUE - rule.lastCompletedOdometerKm) {
+        val kmLeft: Long? = rule.intervalKm?.let { interval ->
+            val dueAt = if (interval > Long.MAX_VALUE - rule.lastCompletedOdometerKm) {
                 Long.MAX_VALUE
             } else {
-                rule.lastCompletedOdometerKm + it
+                rule.lastCompletedOdometerKm + interval
             }
             dueAt - currentOdometerKm
         }
@@ -76,5 +76,12 @@ object MaintenanceSchedule {
             else -> MaintenanceStatus.UPCOMING
         }
         return MaintenanceAssessment(status, daysLeft, kmLeft)
+    }
+
+    /** Subtracts without wrapping when a future completion date meets a huge interval. */
+    private fun saturatingSubtract(left: Long, right: Long): Long {
+        if (right > 0 && left < Long.MIN_VALUE + right) return Long.MIN_VALUE
+        if (right < 0 && left > Long.MAX_VALUE + right) return Long.MAX_VALUE
+        return left - right
     }
 }
