@@ -29,12 +29,26 @@ object MaintenanceReminderScheduler {
     }
 
     fun schedule(context: Context) {
-        createChannel(context)
+        val database = RoadDatabase(context)
+        val hasActiveSchedules = try {
+            database.maintenanceEntries().isNotEmpty()
+        } finally {
+            database.close()
+        }
+
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pending = PendingIntent.getBroadcast(
             context, REQUEST_CODE, Intent(context, MaintenanceReminderReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        if (!hasActiveSchedules) {
+            // Do not wake the device every day when there is nothing to remind about.
+            alarmManager.cancel(pending)
+            pending.cancel()
+            return
+        }
+
+        createChannel(context)
         val next = ReminderTiming.nextDailyReminderMillis(System.currentTimeMillis(), TimeZone.getDefault())
         // Re-arm after each delivery so the reminder remains at local 09:00 across DST changes.
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending)
