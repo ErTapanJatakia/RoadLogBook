@@ -244,9 +244,10 @@ private fun RoadLogbookApp() {
                                     java.time.LocalDate.now().toString(),
                                     currentOdometer
                                 )
+                                MaintenanceReminderScheduler.cancelNotification(context, entry.id)
                                 refresh()
                             },
-                            onArchive = { entry -> db.archiveMaintenance(entry.id); refresh() }
+                            onArchive = { entry -> db.archiveMaintenance(entry.id); MaintenanceReminderScheduler.cancelNotification(context, entry.id); refresh() }
                         )
                     }
                 }
@@ -313,6 +314,7 @@ private fun RoadLogbookApp() {
                             pendingRestore = null
                             error = null
                             refresh()
+                            MaintenanceReminderScheduler.cancelAllNotifications(context)
                             MaintenanceReminderScheduler.schedule(context)
                         }
                         .onFailure { error = context.getString(R.string.backup_restore_error, it.message ?: context.getString(R.string.invalid_backup)) }

@@ -18,6 +18,16 @@ object MaintenanceReminderScheduler {
     private const val REQUEST_CODE = 7301
     private const val CHANNEL_ID = "maintenance_reminders"
 
+    fun cancelNotification(context: Context, maintenanceId: Long) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.cancel(maintenanceId.toInt())
+    }
+
+    fun cancelAllNotifications(context: Context) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.cancelAll()
+    }
+
     fun schedule(context: Context) {
         createChannel(context)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
