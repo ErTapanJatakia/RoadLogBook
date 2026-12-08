@@ -32,6 +32,9 @@ import java.util.Date
 import java.util.Locale
 
 internal data class LogEntry(val id: Long, val kind: String, val title: String, val detail: String, val amount: Double, val odometer: Long, val date: String)
+
+internal fun isValidRecordInput(title: String, amount: Double, odometerKm: Long): Boolean =
+    title.isNotBlank() && amount.isFinite() && amount >= 0.0 && odometerKm >= 0L
 internal data class MaintenanceEntry(
     val id: Long,
     val title: String,
@@ -116,10 +119,13 @@ internal class RoadDatabase(context: Context) : SQLiteOpenHelper(context, "roadl
         if (c.moveToFirst()) arrayOf(c.getString(0), c.getString(1) ?: "", c.getString(2)) else null
     }
     fun saveVehicle(name: String, registration: String, baseline: Long) {
+        require(name.isNotBlank() && baseline >= 0)
         val values = ContentValues().apply { put("name", name); put("registration", registration); put("baseline", baseline) }
         writableDatabase.delete("vehicle", null, null); writableDatabase.insertOrThrow("vehicle", null, values)
     }
     fun add(kind: String, title: String, detail: String, amount: Double, odometer: Long) {
+        require(kind in setOf("trips", "fuel", "service", "expenses"))
+        require(title.isNotBlank() && amount.isFinite() && amount >= 0.0 && odometer >= 0L)
         val values = ContentValues().apply {
             put("kind", kind); put("title", title); put("detail", detail); put("amount", amount)
             put("odometer", odometer); put("date", SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
@@ -302,7 +308,7 @@ private fun RoadLogbookApp() {
             else { db.saveVehicle(name.trim(), reg.trim(), odo); dialog = null; error = null; refresh() }
         })
         else RecordDialog(dialog!!, onDismiss = { dialog = null }, onSave = { title, detail, amount, odo ->
-            if (title.isBlank() || amount < 0 || odo < 0) error = context.getString(R.string.valid_title)
+            if (!isValidRecordInput(title, amount, odo)) error = context.getString(R.string.valid_title)
             else { db.add(dialog!!, title.trim(), detail.trim(), amount, odo); dialog = null; error = null; refresh() }
         })
     }
