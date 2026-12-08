@@ -54,10 +54,6 @@
     <string name="record_trip">Записать поездку</string>
     <string name="log_fuel">Записать заправку</string>
     <string name="add_service">Добавить обслуживание</string>
-    <string name="trip_heading">Журнал поездок и пробега</string>
-    <string name="fuel_heading">Заправки</string>
-    <string name="service_heading">История обслуживания</string>
-    <string name="expenses_heading">Расходы на автомобиль</string>
     <string name="no_records">Записей пока нет. Нажмите +, чтобы добавить первую.</string>
     <string name="consumption">Расход топлива: %1$s</string>
     <string name="fuel_hint">Добавьте два корректных показания пробега для расчёта расхода</string>

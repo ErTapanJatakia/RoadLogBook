@@ -382,6 +382,7 @@ private fun MaintenanceList(
 
 @Composable
 private fun MaintenanceDialog(
+    val context = LocalContext.current
     currentOdometerKm: Long,
     onDismiss: () -> Unit,
     onSave: (String, String, Long, Long?, Long?) -> Unit

@@ -54,10 +54,6 @@
     <string name="record_trip">Record trip</string>
     <string name="log_fuel">Log fuel</string>
     <string name="add_service">Add service</string>
-    <string name="trip_heading">Trip &amp; mileage log</string>
-    <string name="fuel_heading">Fuel fill-ups</string>
-    <string name="service_heading">Service history</string>
-    <string name="expenses_heading">Vehicle expenses</string>
     <string name="no_records">No records yet. Tap + to add your first entry.</string>
     <string name="consumption">Consumption estimate: %1$s</string>
     <string name="fuel_hint">Add two valid odometer readings to estimate consumption</string>
