@@ -246,7 +246,12 @@ private fun RoadLogbookApp() {
                                 MaintenanceReminderScheduler.cancelNotification(context, entry.id)
                                 refresh()
                             },
-                            onArchive = { entry -> db.archiveMaintenance(entry.id); MaintenanceReminderScheduler.cancelNotification(context, entry.id); refresh() }
+                            onArchive = { entry ->
+                                db.archiveMaintenance(entry.id)
+                                MaintenanceReminderScheduler.cancelNotification(context, entry.id)
+                                MaintenanceReminderScheduler.schedule(context)
+                                refresh()
+                            }
                         )
                     }
                 }
