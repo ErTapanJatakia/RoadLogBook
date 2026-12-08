@@ -35,6 +35,9 @@
     <string name="due_soon">DUE SOON</string>
     <string name="upcoming">UPCOMING</string>
     <string name="check_schedule">Check saved schedule</string>
+    <string name="due_soon">DUE SOON</string>
+    <string name="upcoming">UPCOMING</string>
+    <string name="check_schedule">Check saved schedule</string>
     <string name="remaining_days">%1$d days</string>
     <string name="remaining_km">%1$d km</string>
     <string name="mark_completed">Mark completed</string>

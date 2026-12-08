@@ -35,6 +35,9 @@
     <string name="due_soon">СКОРО СРОК</string>
     <string name="upcoming">ЗАПЛАНИРОВАНО</string>
     <string name="check_schedule">Проверьте сохранённый график</string>
+    <string name="due_soon">СКОРО СРОК</string>
+    <string name="upcoming">ЗАПЛАНИРОВАНО</string>
+    <string name="check_schedule">Проверьте сохранённый график</string>
     <string name="remaining_days">%1$d дн.</string>
     <string name="remaining_km">%1$d км</string>
     <string name="mark_completed">Отметить выполненным</string>

@@ -353,10 +353,10 @@ private fun MaintenanceList(
                     Text(stringResource(R.string.last_completed, entry.lastCompletedDate, entry.lastCompletedOdometerKm))
                     Text(
                         when (assessment?.status) {
-                            MaintenanceStatus.OVERDUE -> "OVERDUE"
-                            MaintenanceStatus.DUE_SOON -> "DUE SOON"
-                            MaintenanceStatus.UPCOMING -> "UPCOMING"
-                            null -> "Check saved schedule"
+                            MaintenanceStatus.OVERDUE -> stringResource(R.string.overdue)
+                            MaintenanceStatus.DUE_SOON -> stringResource(R.string.due_soon)
+                            MaintenanceStatus.UPCOMING -> stringResource(R.string.upcoming)
+                            null -> stringResource(R.string.check_schedule)
                         },
                         color = when (assessment?.status) {
                             MaintenanceStatus.OVERDUE -> MaterialTheme.colorScheme.error
