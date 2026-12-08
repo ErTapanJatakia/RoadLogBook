@@ -133,13 +133,7 @@ internal class RoadDatabase(context: Context) : SQLiteOpenHelper(context, "roadl
         }
     }
     fun delete(id: Long) { writableDatabase.delete("records", "id=?", arrayOf(id.toString())) }
-    fun csv(): String = buildString {
-        append("id,type,title,details,amount,odometer,date\n")
-        records().asReversed().forEach { e ->
-            val fields = listOf(e.id.toString(), e.kind, e.title, e.detail, e.amount.toString(), e.odometer.toString(), e.date)
-            append(fields.joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }).append('\n')
-        }
-    }
+    fun csv(): String = CsvExport.records(records())
 }
 
 class MainActivity : ComponentActivity() {
