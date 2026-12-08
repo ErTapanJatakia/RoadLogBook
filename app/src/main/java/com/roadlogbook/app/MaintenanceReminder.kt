@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import java.time.LocalDate
+import java.util.TimeZone
 
 /** Device-local daily reminders; inexact alarms avoid special exact-alarm access. */
 object MaintenanceReminderScheduler {
@@ -34,12 +35,9 @@ object MaintenanceReminderScheduler {
             context, REQUEST_CODE, Intent(context, MaintenanceReminderReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val next = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 9); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-        }
-        alarmManager.setInexactRepeating(AlarmManager.RTC_WAKEUP, next.timeInMillis, AlarmManager.INTERVAL_DAY, pending)
+        val next = ReminderTiming.nextDailyReminderMillis(System.currentTimeMillis(), TimeZone.getDefault())
+        // Re-arm after each delivery so the reminder remains at local 09:00 across DST changes.
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending)
     }
 
     private fun createChannel(context: Context) {
@@ -67,7 +65,6 @@ object MaintenanceReminderScheduler {
                 }.getOrNull() ?: return@forEach
                 val assessment = runCatching { MaintenanceSchedule.assess(rule, LocalDate.now(), currentOdometer) }.getOrNull() ?: return@forEach
                 if (assessment.status != MaintenanceStatus.UPCOMING) {
-                    val label = if (assessment.status == MaintenanceStatus.OVERDUE) context.getString(R.string.overdue) else context.getString(R.string.due_soon)
                     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL_ID) else Notification.Builder(context)
                     val notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                         .setContentTitle(context.getString(if (assessment.status == MaintenanceStatus.OVERDUE) R.string.notification_overdue else R.string.notification_due, entry.title))
@@ -84,11 +81,12 @@ object MaintenanceReminderScheduler {
 class MaintenanceReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         MaintenanceReminderScheduler.notifyDueItems(context)
+        MaintenanceReminderScheduler.schedule(context)
     }
 }
 
 class MaintenanceBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) MaintenanceReminderScheduler.schedule(context)
+        MaintenanceReminderScheduler.schedule(context)
     }
 }
