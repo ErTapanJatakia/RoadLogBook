@@ -149,6 +149,9 @@ class MainActivity : ComponentActivity() {
 private fun RoadLogbookApp() {
     val context = LocalContext.current
     val db = remember { RoadDatabase(context) }
+    DisposableEffect(db) {
+        onDispose { db.close() }
+    }
     var vehicle by remember { mutableStateOf(db.vehicle()) }
     var records by remember { mutableStateOf(db.records()) }
     var maintenance by remember { mutableStateOf(db.maintenanceEntries()) }
