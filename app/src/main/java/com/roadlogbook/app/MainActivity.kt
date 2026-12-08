@@ -149,10 +149,11 @@ private fun RoadLogbookApp() {
     val db = remember { RoadDatabase(context) }
     var vehicle by remember { mutableStateOf(db.vehicle()) }
     var records by remember { mutableStateOf(db.records()) }
+    var maintenance by remember { mutableStateOf(db.maintenanceEntries()) }
     var tab by remember { mutableStateOf("overview") }
     var dialog by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    fun refresh() { vehicle = db.vehicle(); records = db.records() }
+    fun refresh() { vehicle = db.vehicle(); records = db.records(); maintenance = db.maintenanceEntries() }
     val currency = remember { java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()) }
     Scaffold(
         topBar = { TopAppBar(title = { Text("RoadLogbook", fontWeight = FontWeight.Bold) }) },
@@ -161,8 +162,8 @@ private fun RoadLogbookApp() {
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            ScrollableTabRow(selectedTabIndex = listOf("overview","trips","fuel","service","expenses").indexOf(tab).coerceAtLeast(0)) {
-                listOf("overview" to "Home", "trips" to "Trips", "fuel" to "Fuel", "service" to "Service", "expenses" to "Costs").forEach { (key,label) ->
+            ScrollableTabRow(selectedTabIndex = listOf("overview","trips","fuel","service","expenses","maintenance").indexOf(tab).coerceAtLeast(0)) {
+                listOf("overview" to "Home", "trips" to "Trips", "fuel" to "Fuel", "service" to "Service", "expenses" to "Costs", "maintenance" to "Maintenance").forEach { (key,label) ->
                     Tab(selected = tab == key, onClick = { tab = key }, text = { Text(label) })
                 }
             }
@@ -198,6 +199,32 @@ private fun RoadLogbookApp() {
                     EntryList(records.take(5), currency) { id -> db.delete(id); refresh() }
                     TextButton(onClick = { shareCsv(context, db.csv()) }) { Text("Export records (CSV)") }
                 }
+                "maintenance" -> {
+                    val currentOdometer = maxOf(
+                        vehicle?.getOrNull(2)?.toLongOrNull() ?: 0L,
+                        records.maxOfOrNull { it.odometer } ?: 0L
+                    )
+                    Text("Maintenance schedule", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Recurring service intervals by date, distance, or whichever comes first.")
+                    Spacer(Modifier.height(8.dp))
+                    if (maintenance.isEmpty()) {
+                        Text("No maintenance schedules yet. Tap + to add an interval.", Modifier.padding(vertical = 24.dp))
+                    } else {
+                        MaintenanceList(
+                            entries = maintenance,
+                            currentOdometerKm = currentOdometer,
+                            onComplete = { entry ->
+                                db.markMaintenanceCompleted(
+                                    entry.id,
+                                    java.time.LocalDate.now().toString(),
+                                    currentOdometer
+                                )
+                                refresh()
+                            },
+                            onArchive = { entry -> db.archiveMaintenance(entry.id); refresh() }
+                        )
+                    }
+                }
                 else -> {
                     val subset = records.filter { it.kind == tab }
                     Text(when(tab) { "trips" -> "Trip & mileage log"; "fuel" -> "Fuel fill-ups"; "service" -> "Service history"; else -> "Vehicle expenses" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -216,7 +243,27 @@ private fun RoadLogbookApp() {
         }
     }
     if (dialog != null) {
-        if (dialog == "vehicle") VehicleDialog(vehicle, onDismiss = { dialog = null }, onSave = { name, reg, odo ->
+        if (dialog == "maintenance") {
+            val currentOdometer = maxOf(
+                vehicle?.getOrNull(2)?.toLongOrNull() ?: 0L,
+                records.maxOfOrNull { it.odometer } ?: 0L
+            )
+            MaintenanceDialog(
+                currentOdometerKm = currentOdometer,
+                onDismiss = { dialog = null },
+                onSave = { title, completedDate, completedOdometer, intervalDays, intervalKm ->
+                    try {
+                        db.addMaintenance(title, completedDate, completedOdometer, intervalDays, intervalKm)
+                        dialog = null
+                        error = null
+                        refresh()
+                    } catch (e: IllegalArgumentException) {
+                        error = e.message ?: "Check the maintenance interval."
+                    }
+                }
+            )
+        }
+        else if (dialog == "vehicle") VehicleDialog(vehicle, onDismiss = { dialog = null }, onSave = { name, reg, odo ->
             if (name.isBlank() || odo < 0) error = "Enter a vehicle name and a valid odometer value."
             else { db.saveVehicle(name.trim(), reg.trim(), odo); dialog = null; error = null; refresh() }
         })
@@ -226,6 +273,108 @@ private fun RoadLogbookApp() {
         })
     }
     error?.let { message -> AlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }, title = { Text("Check entry") }, text = { Text(message) }) }
+}
+
+@Composable
+private fun MaintenanceList(
+    entries: List<MaintenanceEntry>,
+    currentOdometerKm: Long,
+    onComplete: (MaintenanceEntry) -> Unit,
+    onArchive: (MaintenanceEntry) -> Unit
+) {
+    LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(entries, key = { it.id }) { entry ->
+            val rule = runCatching {
+                MaintenanceRule(
+                    title = entry.title,
+                    lastCompletedDate = java.time.LocalDate.parse(entry.lastCompletedDate),
+                    lastCompletedOdometerKm = entry.lastCompletedOdometerKm,
+                    intervalDays = entry.intervalDays,
+                    intervalKm = entry.intervalKm
+                )
+            }.getOrNull()
+            val assessment = rule?.let {
+                MaintenanceSchedule.assess(it, java.time.LocalDate.now(), currentOdometerKm)
+            }
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(entry.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Last completed: ${entry.lastCompletedDate} at ${entry.lastCompletedOdometerKm} km")
+                    Text(
+                        when (assessment?.status) {
+                            MaintenanceStatus.OVERDUE -> "OVERDUE"
+                            MaintenanceStatus.DUE_SOON -> "DUE SOON"
+                            MaintenanceStatus.UPCOMING -> "UPCOMING"
+                            null -> "Check saved schedule"
+                        },
+                        color = when (assessment?.status) {
+                            MaintenanceStatus.OVERDUE -> MaterialTheme.colorScheme.error
+                            MaintenanceStatus.DUE_SOON -> MaterialTheme.colorScheme.tertiary
+                            else -> MaterialTheme.colorScheme.primary
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
+                    assessment?.let {
+                        val remaining = buildList {
+                            it.daysRemaining?.let { days -> add("${days} days") }
+                            it.kilometresRemaining?.let { km -> add("${km} km") }
+                        }
+                        if (remaining.isNotEmpty()) Text("Remaining: ${remaining.joinToString(" / ")}")
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { onComplete(entry) }) { Text("Mark completed") }
+                        TextButton(onClick = { onArchive(entry) }) { Text("Archive") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MaintenanceDialog(
+    currentOdometerKm: Long,
+    onDismiss: () -> Unit,
+    onSave: (String, String, Long, Long?, Long?) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var completedDate by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
+    var completedOdometer by remember { mutableStateOf(currentOdometerKm.toString()) }
+    var intervalDays by remember { mutableStateOf("") }
+    var intervalKm by remember { mutableStateOf("") }
+    var validation by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add maintenance interval") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { title = it }, label = { Text("Maintenance item") }, singleLine = true)
+                OutlinedTextField(completedDate, { completedDate = it }, label = { Text("Last completed date (YYYY-MM-DD)") }, singleLine = true)
+                OutlinedTextField(completedOdometer, { completedOdometer = it }, label = { Text("Last completed odometer (km)") }, singleLine = true)
+                OutlinedTextField(intervalDays, { intervalDays = it }, label = { Text("Repeat every N days (optional)") }, singleLine = true)
+                OutlinedTextField(intervalKm, { intervalKm = it }, label = { Text("Repeat every N km (optional)") }, singleLine = true)
+                validation?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val dateValid = runCatching { java.time.LocalDate.parse(completedDate) }.isSuccess
+                val odo = completedOdometer.toLongOrNull()
+                val days = if (intervalDays.isBlank()) null else intervalDays.toLongOrNull()
+                val km = if (intervalKm.isBlank()) null else intervalKm.toLongOrNull()
+                when {
+                    title.isBlank() -> validation = "Enter a maintenance item."
+                    !dateValid -> validation = "Enter a valid date in YYYY-MM-DD format."
+                    odo == null || odo < 0 -> validation = "Enter a valid non-negative odometer."
+                    intervalDays.isNotBlank() && (days == null || days <= 0) -> validation = "Day interval must be a positive whole number."
+                    intervalKm.isNotBlank() && (km == null || km <= 0) -> validation = "Distance interval must be a positive whole number."
+                    days == null && km == null -> validation = "Enter at least one repeat interval."
+                    else -> onSave(title.trim(), completedDate, odo, days, km)
+                }
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable
