@@ -37,6 +37,7 @@
     <string name="check_schedule">Check saved schedule</string>
     <string name="remaining_days">%1$d days</string>
     <string name="remaining_km">%1$d km</string>
+    <string name="fuel_economy_format">%.1f L/100 km</string>
     <string name="mark_completed">Mark completed</string>
     <string name="archive">Archive</string>
     <string name="add_interval">Add maintenance interval</string>

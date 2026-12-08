@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -257,7 +259,7 @@ private fun RoadLogbookApp() {
                     if (tab == "fuel") {
                         val fuel = subset.map { FuelReading(it.odometer, it.amount) }
                         val economy = FuelEconomy.litresPer100Km(fuel)
-                            ?.let { String.format(Locale.getDefault(), "%.1f L/100 km", it) }
+                            ?.let { context.getString(R.string.fuel_economy_format, it) }
                             ?: context.getString(R.string.fuel_hint)
                         Text(stringResource(R.string.consumption, economy), style = MaterialTheme.typography.bodyMedium)
                     }
@@ -367,8 +369,8 @@ private fun MaintenanceList(
                     )
                     assessment?.let {
                         val remaining = buildList {
-                            it.daysRemaining?.let { days -> add("${days} days") }
-                            it.kilometresRemaining?.let { km -> add("${km} km") }
+                            it.daysRemaining?.let { days -> add(stringResource(R.string.remaining_days, days)) }
+                            it.kilometresRemaining?.let { km -> add(stringResource(R.string.remaining_km, km)) }
                         }
                         if (remaining.isNotEmpty()) Text(stringResource(R.string.remaining_label, remaining.joinToString(" / ")))
                     }
@@ -402,9 +404,9 @@ private fun MaintenanceDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.maintenance_item)) }, singleLine = true)
                 OutlinedTextField(completedDate, { completedDate = it }, label = { Text(stringResource(R.string.last_completed_date)) }, singleLine = true)
-                OutlinedTextField(completedOdometer, { completedOdometer = it }, label = { Text(stringResource(R.string.last_completed_odo)) }, singleLine = true)
-                OutlinedTextField(intervalDays, { intervalDays = it }, label = { Text(stringResource(R.string.repeat_days)) }, singleLine = true)
-                OutlinedTextField(intervalKm, { intervalKm = it }, label = { Text(stringResource(R.string.repeat_km)) }, singleLine = true)
+                OutlinedTextField(completedOdometer, { completedOdometer = it }, label = { Text(stringResource(R.string.last_completed_odo)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(intervalDays, { intervalDays = it }, label = { Text(stringResource(R.string.repeat_days)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(intervalKm, { intervalKm = it }, label = { Text(stringResource(R.string.repeat_km)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 validation?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -462,7 +464,7 @@ private fun VehicleDialog(vehicle: Array<String>?, onDismiss: () -> Unit, onSave
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.vehicle_name)) }, singleLine = true)
             OutlinedTextField(reg, { reg = it }, label = { Text(stringResource(R.string.registration)) }, singleLine = true)
-            OutlinedTextField(odo, { odo = it }, label = { Text(stringResource(R.string.current_odo)) }, singleLine = true)
+            OutlinedTextField(odo, { odo = it }, label = { Text(stringResource(R.string.current_odo)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         }
     }, confirmButton = { TextButton(onClick = { onSave(name,reg,odo.toLongOrNull() ?: -1) }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
@@ -478,8 +480,8 @@ private fun RecordDialog(kind: String, onDismiss: () -> Unit, onSave: (String,St
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, { title = it }, label = { Text(if (kind == "trips") stringResource(R.string.trip_title) else stringResource(R.string.description)) }, singleLine = true)
             OutlinedTextField(detail, { detail = it }, label = { Text(if (kind == "fuel") stringResource(R.string.fuel_type) else stringResource(R.string.notes)) })
-            OutlinedTextField(amount, { amount = it }, label = { Text(if (kind == "fuel") stringResource(R.string.litres_filled) else stringResource(R.string.amount_cost)) }, singleLine = true)
-            OutlinedTextField(odo, { odo = it }, label = { Text(stringResource(R.string.odometer)) }, singleLine = true)
+            OutlinedTextField(amount, { amount = it }, label = { Text(if (kind == "fuel") stringResource(R.string.litres_filled) else stringResource(R.string.amount_cost)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            OutlinedTextField(odo, { odo = it }, label = { Text(stringResource(R.string.odometer)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         }
     }, confirmButton = { TextButton(onClick = { onSave(title,detail,amount.toDoubleOrNull() ?: -1.0,odo.toLongOrNull() ?: -1) }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
