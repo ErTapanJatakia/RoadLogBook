@@ -31,7 +31,14 @@ jobs:
         with:
           gradle-version: "8.11.1"
       - name: Install Android platform
-        run: sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+        shell: bash
+        run: |
+          SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -type f -name sdkmanager -path "*/cmdline-tools/*/bin/sdkmanager" -print -quit 2>/dev/null)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android sdkmanager was not found under ANDROID_HOME."
+            exit 1
+          fi
+          "$SDKMANAGER" --sdk_root="${ANDROID_HOME:-/usr/local/lib/android/sdk}" "platforms;android-35" "build-tools;35.0.0"
       - name: Run unit tests and lint
         run: gradle :app:testDebugUnitTest :app:lintDebug
       - name: Assemble debug APK
