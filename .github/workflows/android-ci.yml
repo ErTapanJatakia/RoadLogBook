@@ -68,6 +68,22 @@ jobs:
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           sha256sum "$APK" > app/build/outputs/apk/release/SHA256SUMS.txt
+      - name: Verify release APK signature and certificate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/35.0.0/apksigner"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner-verification.txt"
+          ACTUAL_CERT_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' "$RUNNER_TEMP/apksigner-verification.txt" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_CERT_SHA256="7b3f6a56de235ec556772235dc8e31de2b5e100458245f228e4c5bb9a003c164"
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "Release APK certificate fingerprint does not match the registered release certificate."
+            exit 1
+          fi
+          echo "Release APK signature verified; registered certificate fingerprint matches."
       - name: Upload signed release APK and checksum
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
