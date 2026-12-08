@@ -315,6 +315,12 @@ private fun RoadLogbookApp() {
                             refresh()
                             MaintenanceReminderScheduler.cancelAllNotifications(context)
                             MaintenanceReminderScheduler.schedule(context)
+                            if (Build.VERSION.SDK_INT >= 33 &&
+                                db.maintenanceEntries().isNotEmpty() &&
+                                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
                         }
                         .onFailure { error = context.getString(R.string.backup_restore_error, it.message ?: context.getString(R.string.invalid_backup)) }
                 }) { Text(stringResource(R.string.replace_data)) }
