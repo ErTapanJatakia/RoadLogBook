@@ -25,13 +25,86 @@ import java.util.Date
 import java.util.Locale
 
 private data class LogEntry(val id: Long, val kind: String, val title: String, val detail: String, val amount: Double, val odometer: Long, val date: String)
+private data class MaintenanceEntry(
+    val id: Long,
+    val title: String,
+    val lastCompletedDate: String,
+    val lastCompletedOdometerKm: Long,
+    val intervalDays: Long?,
+    val intervalKm: Long?,
+    val active: Boolean
+)
 
-private class RoadDatabase(context: Context) : SQLiteOpenHelper(context, "roadlogbook.db", null, 1) {
+private class RoadDatabase(context: Context) : SQLiteOpenHelper(context, "roadlogbook.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE vehicle(id INTEGER PRIMARY KEY, name TEXT NOT NULL, registration TEXT, baseline INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE records(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, detail TEXT, amount REAL NOT NULL DEFAULT 0, odometer INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL)")
+        createMaintenanceTable(db)
     }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { }
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createMaintenanceTable(db)
+    }
+    private fun createMaintenanceTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS maintenance(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                last_completed_date TEXT NOT NULL,
+                last_completed_odometer INTEGER NOT NULL DEFAULT 0,
+                interval_days INTEGER,
+                interval_km INTEGER,
+                active INTEGER NOT NULL DEFAULT 1
+            )""".trimIndent()
+        )
+    }
+    fun maintenanceEntries(): List<MaintenanceEntry> =
+        readableDatabase.rawQuery(
+            "SELECT id,title,last_completed_date,last_completed_odometer,interval_days,interval_km,active FROM maintenance WHERE active=1 ORDER BY title COLLATE NOCASE",
+            null
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(
+                    MaintenanceEntry(
+                        id = c.getLong(0),
+                        title = c.getString(1),
+                        lastCompletedDate = c.getString(2),
+                        lastCompletedOdometerKm = c.getLong(3),
+                        intervalDays = if (c.isNull(4)) null else c.getLong(4),
+                        intervalKm = if (c.isNull(5)) null else c.getLong(5),
+                        active = c.getInt(6) == 1
+                    )
+                )
+            }
+        }
+    fun addMaintenance(title: String, completedDate: String, completedOdometerKm: Long, intervalDays: Long?, intervalKm: Long?) {
+        require(title.isNotBlank() && completedOdometerKm >= 0)
+        require(intervalDays == null || intervalDays > 0)
+        require(intervalKm == null || intervalKm > 0)
+        require(intervalDays != null || intervalKm != null)
+        val values = ContentValues().apply {
+            put("title", title.trim())
+            put("last_completed_date", completedDate)
+            put("last_completed_odometer", completedOdometerKm)
+            if (intervalDays == null) putNull("interval_days") else put("interval_days", intervalDays)
+            if (intervalKm == null) putNull("interval_km") else put("interval_km", intervalKm)
+            put("active", 1)
+        }
+        writableDatabase.insertOrThrow("maintenance", null, values)
+    }
+    fun markMaintenanceCompleted(id: Long, completedDate: String, completedOdometerKm: Long) {
+        require(completedOdometerKm >= 0)
+        val values = ContentValues().apply {
+            put("last_completed_date", completedDate)
+            put("last_completed_odometer", completedOdometerKm)
+        }
+        check(writableDatabase.update("maintenance", values, "id=? AND active=1", arrayOf(id.toString())) == 1) {
+            "Maintenance record no longer exists."
+        }
+    }
+    fun archiveMaintenance(id: Long) {
+        val values = ContentValues().apply { put("active", 0) }
+        writableDatabase.update("maintenance", values, "id=?", arrayOf(id.toString()))
+    }
     fun vehicle(): Array<String>? = readableDatabase.rawQuery("SELECT name, registration, baseline FROM vehicle ORDER BY id LIMIT 1", null).use { c ->
         if (c.moveToFirst()) arrayOf(c.getString(0), c.getString(1) ?: "", c.getString(2)) else null
     }
