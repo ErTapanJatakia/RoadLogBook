@@ -6,11 +6,7 @@
     <string name="vehicle_card_title">Мой автомобиль</string>
     <string name="vehicle_empty_title">Автомобиль ещё не добавлен</string>
     <string name="vehicle_empty_body">Добавьте автомобиль, чтобы учитывать пробег, топливо и обслуживание.</string>
-    <string name="add_vehicle">Добавить автомобиль</string>
     <string name="quick_actions">Быстрые действия</string>
-    <string name="log_fuel">Записать заправку</string>
-    <string name="record_trip">Записать поездку</string>
-    <string name="add_service">Добавить обслуживание</string>
     <string name="expenses">Расходы</string>
     <string name="coming_next">Записи появятся здесь после добавления.</string>
     <string name="privacy_note">Ваши данные хранятся на этом устройстве.</string>
