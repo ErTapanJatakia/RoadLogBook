@@ -79,10 +79,19 @@ object MaintenanceReminderScheduler {
                 }.getOrNull() ?: return@forEach
                 val assessment = runCatching { MaintenanceSchedule.assess(rule, LocalDate.now(), currentOdometer) }.getOrNull() ?: return@forEach
                 if (assessment.status != MaintenanceStatus.UPCOMING) {
+                    val openAppIntent = PendingIntent.getActivity(
+                        context,
+                        entry.id.toInt(),
+                        Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
                     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL_ID) else Notification.Builder(context)
                     val notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                         .setContentTitle(context.getString(if (assessment.status == MaintenanceStatus.OVERDUE) R.string.notification_overdue else R.string.notification_due, entry.title))
                         .setContentText(context.getString(R.string.notification_body))
+                        .setContentIntent(openAppIntent)
                         .setAutoCancel(true)
                         .build()
                     manager.notify(entry.id.toInt(), notification)
