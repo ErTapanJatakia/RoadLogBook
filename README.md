@@ -1,42 +1,31 @@
 # RoadLogbook
 
-**A privacy-first, offline vehicle logbook for Android.**
+**Offline-first vehicle records for Android.**
 
-RoadLogbook is being built to help vehicle owners maintain a dependable record of mileage, fuel consumption, servicing, repairs, maintenance schedules and vehicle expenses.
+RoadLogbook is a native Kotlin/Jetpack Compose application. Vehicle profiles and records are stored in a private on-device SQLite database; no account, backend, advertising SDK or paid service is required.
 
-## Product principles
-
-- Native Android application for phones and tablets
-- Offline-first and device-local data storage
-- English (`en-IN`) and Russian (`ru-RU`) localization
-- No account requirement, advertising SDKs, paid APIs or cloud dependency
-- Clear, auditable vehicle and expense history
-
-## V1 scope
-
-1. Vehicle profile and odometer baseline
-2. Trip and mileage records
-3. Fuel fill-ups and consumption calculations
-4. Service, maintenance and repair history
-5. Vehicle expense ledger
-6. Maintenance reminders stored locally
-7. Data export and restore workflow
-
-## Technology
-
-- Kotlin
-- Jetpack Compose
-- Android SDK
-- Minimum Android version: 8.0 (API 26)
+## V1 capabilities implemented
+- Vehicle profile and odometer baseline
+- Trip log with odometer and notes
+- Fuel log with litres and odometer-based consumption estimate
+- Service and maintenance history
+- Expense ledger and total
+- Record deletion and CSV text export through Android share sheet
+- English/Russian system locale resources
+- Local-only storage; Android backup is disabled
 
 ## Build
+JDK 17 and Android SDK Platform 35:
+`gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 
-Open the project in Android Studio with JDK 17 and Android SDK Platform 35, or run:
+## Release signing
+The release workflow must consume repository Actions secrets only. Never commit keystores, passwords, certificates containing private material, or signing properties. Keep the original keystore and its offline encrypted backup safe: updates must use the same signing identity.
 
-```bash
-gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-```
+## Deferred until final packaging
+- Original app icon/logo artwork
+- Final signed release APK and checksum
+- Full phone/tablet physical acceptance
+- Restore/import flow and scheduled maintenance notifications (tracked as V1 release blockers)
 
-## Project status
-
-The repository currently contains the initial Android application foundation and localized dashboard. Feature implementation and automated verification are in progress.
+## Privacy
+Records remain in the app's private local database. CSV export is user-initiated and shared only through Android's chooser.
