@@ -84,6 +84,11 @@ RoadLogBook предназначен для ведения записей. Пр�
 **Что нового:**  
 Первый выпуск. Профиль автомобиля, журнал поездок, учёт топлива, история обслуживания, график технического обслуживания и расходы. Локальное хранение данных, напоминания, экспорт CSV и резервное копирование/восстановление JSON.
 
+## Privacy policy
+
+- **English:** https://github.com/ErTapanJatakia/RoadLogBook/blob/main/PRIVACY_POLICY.md
+- **Русский:** https://github.com/ErTapanJatakia/RoadLogBook/blob/main/PRIVACY_POLICY_RU.md
+
 ## Suggested console metadata
 
 - **Category:** Auto & Vehicles (confirm the closest available RuStore category).
