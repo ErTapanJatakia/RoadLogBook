@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -183,7 +185,15 @@ private fun RoadLogbookApp() {
     fun refresh() { vehicle = db.vehicle(); records = db.records(); maintenance = db.maintenanceEntries() }
     val currency = remember { java.text.NumberFormat.getCurrencyInstance(Locale.getDefault()) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold) }) },
+        topBar = {
+            TopAppBar(title = {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Image(painter = painterResource(R.drawable.roadlogbook_logo), contentDescription = stringResource(R.string.app_name), modifier = Modifier.size(36.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold)
+                }
+            })
+        },
         floatingActionButton = {
             if (tab != "overview") FloatingActionButton(onClick = { dialog = tab }) { Text("+") }
         }
